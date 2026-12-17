@@ -710,7 +710,9 @@ keys that are not already Maestro property names are emitted as
 <code>{b|i|r|s}_user_&lt;name&gt;</code>.</p>
 <p>Atom names prefer <code>s_m_pdb_atom_name</code>, then <code>s_m_atom_name</code>. Residue
 atoms without a name use <code>{element}{index}</code>. Bonds of order 4 are
-Kekulized on read. Formal charges and bonds come from the file.</p>
+Kekulized on read. Formal charges and bonds come from the file. Real
+values are written as single precision (<code>Float32</code> text), matching
+Schrödinger's Maestro export.</p>
 <p><span class="flag yellow">WARNING</span>  Basic support only. Stereo, display, and other advanced
 blocks are stored as metadata or skipped.</p>
 
@@ -739,7 +741,7 @@ blocks are stored as metadata or skipped.</p>
   </h2>
   
     
-      <a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L34" target="_blank">
+      <a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L36" target="_blank">
         chem/formats/maestro.cr
       </a>
     
@@ -912,7 +914,7 @@ blocks are stored as metadata or skipped.</p>
       <br/>
       <div>
         
-          [<a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L42" target="_blank">View source</a>]
+          [<a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L44" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -934,7 +936,7 @@ Compressed <code>.maegz</code> and <code>.mae.gz</code> files are decompressed.<
       <br/>
       <div>
         
-          [<a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L56" target="_blank">View source</a>]
+          [<a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L58" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -956,7 +958,7 @@ Use <code><a href="../Chem/Maestro.html#read_all%28io%3AIO%2Csource_file%3APath%
       <br/>
       <div>
         
-          [<a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L66" target="_blank">View source</a>]
+          [<a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L68" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -978,7 +980,7 @@ Compressed <code>.maegz</code> and <code>.mae.gz</code> files are decompressed.<
       <br/>
       <div>
         
-          [<a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L73" target="_blank">View source</a>]
+          [<a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L75" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -999,7 +1001,7 @@ Compressed <code>.maegz</code> and <code>.mae.gz</code> files are decompressed.<
       <br/>
       <div>
         
-          [<a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L80" target="_blank">View source</a>]
+          [<a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L82" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1021,7 +1023,7 @@ Compressed <code>.maegz</code> and <code>.mae.gz</code> files are decompressed.<
       <br/>
       <div>
         
-          [<a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L88" target="_blank">View source</a>]
+          [<a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L90" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1042,7 +1044,7 @@ Compressed <code>.maegz</code> and <code>.mae.gz</code> files are decompressed.<
       <br/>
       <div>
         
-          [<a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L93" target="_blank">View source</a>]
+          [<a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L95" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1063,7 +1065,7 @@ Compressed <code>.maegz</code> and <code>.mae.gz</code> files are decompressed.<
       <br/>
       <div>
         
-          [<a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L99" target="_blank">View source</a>]
+          [<a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L101" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1085,7 +1087,7 @@ Compressed <code>.maegz</code> and <code>.mae.gz</code> files are gzip-compresse
       <br/>
       <div>
         
-          [<a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L109" target="_blank">View source</a>]
+          [<a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L111" target="_blank">View source</a>]
         
       </div>
     </div>
@@ -1107,7 +1109,7 @@ Compressed <code>.maegz</code> and <code>.mae.gz</code> files are gzip-compresse
       <br/>
       <div>
         
-          [<a href="https://github.com/franciscoadasme/chem.cr/blob/344b4c67e2331c80ce13e4566cad354569101509/src/chem/formats/maestro.cr#L115" target="_blank">View source</a>]
+          [<a href="https://github.com/franciscoadasme/chem.cr/blob/ee095f6c7f50caad61d0f0ec9441bb6114159605/src/chem/formats/maestro.cr#L117" target="_blank">View source</a>]
         
       </div>
     </div>
