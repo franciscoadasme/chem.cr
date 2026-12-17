@@ -27,6 +27,7 @@
 
 #### Input/output
 
+- Maestro module and write APIs document that bonds and formal charges are written as stored (no perception/repair); invalid topology can break PrepWizard / mmlewis.
 - Maestro write uses single-precision text for real values (`Float32`), matching Schrödinger's export and reducing `.maegz` size.
 
 #### Spatial

@@ -28,6 +28,16 @@ require "compress/gzip"
 # values are written as single precision (`Float32` text), matching
 # Schrödinger's Maestro export.
 #
+# WARNING: Bonds and formal charges are written **as stored** on the
+# `Structure` (connectivity, orders, and charges). This writer does not
+# perceive topology, assign bond orders, or repair Lewis structures.
+# Downstream tools that trust Maestro connectivity (e.g. Schrödinger
+# PrepWizard / mmlewis) will fail or skip entries if the graph is
+# incomplete or chemically invalid—common for PDB-derived HETs without
+# CONECT/CCD templates. Ensure bonds (and charges, when required) are
+# correct before export, or prefer a format that lets the consumer
+# assign topology (e.g. PDB for PrepWizard CCD assignment).
+#
 # WARNING: Basic support only. Stereo, display, and other advanced
 # blocks are stored as metadata or skipped.
 #
@@ -92,12 +102,20 @@ module Chem::Maestro
   end
 
   # Writes *struc* to *io*.
+  #
+  # NOTE: Bond connectivity, bond orders, and formal charges are emitted
+  # unchanged from *struc*. See the module docs—invalid topology can break
+  # PrepWizard and similar consumers.
   def self.write(io : IO, struc : Structure) : Nil
     write_version(io)
     write_ct(io, struc)
   end
 
   # Writes each structure in *entries* to *io* as successive `f_m_ct` blocks.
+  #
+  # NOTE: Bond connectivity, bond orders, and formal charges are emitted
+  # unchanged from each structure. See the module docs—invalid topology can
+  # break PrepWizard and similar consumers.
   def self.write(io : IO, entries : Enumerable(Structure)) : Nil
     write_version(io)
     entries.each_with_index do |struc, i|
@@ -108,12 +126,20 @@ module Chem::Maestro
 
   # Writes *struc* to *path*.
   # Compressed `.maegz` and `.mae.gz` files are gzip-compressed.
+  #
+  # NOTE: Bond connectivity, bond orders, and formal charges are emitted
+  # unchanged from *struc*. See the module docs—invalid topology can break
+  # PrepWizard and similar consumers.
   def self.write(path : Path | String, struc : Structure) : Nil
     open(path, write: true) { |io| write(io, struc) }
   end
 
   # Writes each structure in *entries* to *path*.
   # Compressed `.maegz` and `.mae.gz` files are gzip-compressed.
+  #
+  # NOTE: Bond connectivity, bond orders, and formal charges are emitted
+  # unchanged from each structure. See the module docs—invalid topology can
+  # break PrepWizard and similar consumers.
   def self.write(path : Path | String, entries : Enumerable(Structure)) : Nil
     open(path, write: true) { |io| write(io, entries) }
   end
