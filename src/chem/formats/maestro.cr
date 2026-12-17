@@ -6,8 +6,10 @@ require "compress/gzip"
 # The layout follows [maeparser][maeparser]: a file is a token stream of
 # nested blocks, and each structure is an `f_m_ct` block. Atoms and
 # bonds live in indexed `m_atom[N]` / `m_bond[N]` blocks with 1-based
-# indexes. Bond rows are stored in one direction; files that list both
-# directions are accepted and de-duplicated.
+# indexes. Bond rows are stored in one direction with `i_m_from` <
+# `i_m_to` (file atom indexes); files that list either direction are
+# accepted on read and de-duplicated. Writing ascending indexes matches
+# Schrödinger Suite 2020.3's mmct reader, which rejects inverted rows.
 #
 # Multi-entry files are read with `.each` / `.read_all` and written as
 # successive `f_m_ct` blocks. Path overloads decompress or compress
@@ -556,7 +558,12 @@ module Chem::Maestro
     io.puts "    :::"
     bonds.each_with_index do |bond, i|
       a, b = bond.atoms
-      io.puts "    #{i + 1} #{index[a]} #{index[b]} #{bond.order.to_i}"
+      # Bond#atoms is ordered by Atom#number (serial), which need not match
+      # Structure#atoms indexes. Emit ascending file indexes so Suite 2020.3
+      # mmct accepts the bond table (inverted i_m_from/i_m_to fails there).
+      ia, ib = index[a], index[b]
+      ia, ib = ib, ia if ia > ib
+      io.puts "    #{i + 1} #{ia} #{ib} #{bond.order.to_i}"
     end
     io.puts "    :::"
     io.puts "  }"

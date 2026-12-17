@@ -651,6 +651,32 @@ describe Chem::Maestro do
         EOS
     end
 
+    it "writes bond endpoints with ascending file indexes when serials disagree" do
+      # Bond#atoms is ordered by Atom#number; Maestro rows use Structure#atoms
+      # indexes. Serials that invert insertion order used to emit i_m_from >
+      # i_m_to, which Schrödinger Suite 2020.3 mmct rejects.
+      struc = Chem::Structure.new
+      struc.title = "x"
+      Chem::Atom.new struc, Chem::PeriodicTable::C, vec3(0, 0, 0), name: "C1", number: 20
+      Chem::Atom.new struc, Chem::PeriodicTable::O, vec3(1, 0, 0), name: "O1", number: 10
+      struc.atoms[0].bonds.add struc.atoms[1]
+
+      io = IO::Memory.new
+      Chem::Maestro.write io, struc
+      mae = io.to_s
+      mae.should contain <<-EOS
+          m_bond[1] {
+            i_m_from
+            i_m_to
+            i_m_order
+            :::
+            1 1 2 1
+            :::
+          }
+        EOS
+      mae.should_not contain "1 2 1 1"
+    end
+
     it "writes nameless atoms as undefined names" do
       struc = Chem::Structure.new
       struc.title = "x"
