@@ -24,7 +24,9 @@ require "compress/gzip"
 #
 # Atom names prefer `s_m_pdb_atom_name`, then `s_m_atom_name`. Residue
 # atoms without a name use `{element}{index}`. Bonds of order 4 are
-# Kekulized on read. Formal charges and bonds come from the file.
+# Kekulized on read. Formal charges and bonds come from the file. Real
+# values are written as single precision (`Float32` text), matching
+# Schrödinger's Maestro export.
 #
 # WARNING: Basic support only. Stereo, display, and other advanced
 # blocks are stored as metadata or skipped.
@@ -677,6 +679,7 @@ module Chem::Maestro
     when Nil           then io << EMPTY_FIELD
     when Bool          then io << (value ? '1' : '0')
     when String        then write_string(io, value)
+    when Float64       then io << value.to_f32 # single precision, like Schrödinger
     else                    io << value
     end
   end

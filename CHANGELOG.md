@@ -21,6 +21,10 @@
 
 ### Changed
 
+#### Input/output
+
+- Maestro write uses single-precision text for real values (`Float32`), matching Schrödinger's export and reducing `.maegz` size.
+
 #### Spatial
 
 - **Breaking:** RMSD `weights` is a named argument (`weights:`) on `Spatial.rmsd`, `AtomView#rmsd`, and `Positions3Proxy#rmsd`.
