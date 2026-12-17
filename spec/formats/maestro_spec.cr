@@ -677,6 +677,18 @@ describe Chem::Maestro do
       mae.should_not contain "1 2 1 1"
     end
 
+    it "writes real values as single precision" do
+      struc = Chem::Structure.new
+      struc.title = "x"
+      Chem::Atom.new struc, Chem::PeriodicTable::C, vec3(-18.84124204328611, 0, 0), name: "C1"
+
+      io = IO::Memory.new
+      Chem::Maestro.write io, struc
+      mae = io.to_s
+      mae.should contain "-18.841242"
+      mae.should_not contain "-18.84124204328611"
+    end
+
     it "writes nameless atoms as undefined names" do
       struc = Chem::Structure.new
       struc.title = "x"
