@@ -205,21 +205,24 @@ module Chem::PeriodicTable
     covalent_cutoff atom.element, other.element
   end
 
-  # NOTE: The additional term (0.3 Å) is taken from the covalent radii reference,
-  # which states that about 96% of the surveyed bonds are within three standard
-  # deviations of the sum of the radii, where the found average standard deviation is
-  # about 0.1 Å.
+  # Squared max distance for a covalent bond. See `#covalent_distance`.
   def covalent_cutoff(ele : Element, other : Element) : Float64
     covalent_pair_dist_table[{ele, other}] ||= \
-       (ele.covalent_radius + other.covalent_radius + 0.3) ** 2
+       covalent_distance(ele, other) ** 2
   end
 
+  # Max interatomic distance treated as covalent: sum of Cordero covalent
+  # radii plus a tolerance.
+  #
+  # Cordero et al. report ~96% of surveyed bonds within three standard
+  # deviations (~0.3 Å) of the radii sum. Heavy–heavy pairs use a larger
+  # slack (0.45 Å, matching OpenBabel `ConnectTheDots`) so slightly
+  # elongated crystallographic bonds (e.g. C–F in PDB 1UYK) are not
+  # dropped. Pairs involving hydrogen keep 0.3 Å to avoid spurious
+  # contacts in dense H networks.
   def covalent_distance(ele : Element, other : Element) : Float64
-    # The additional term (0.3 Å) is taken from the covalent radii
-    # reference, which states that about 96% of the surveyed bonds are
-    # within three standard deviations of the sum of the radii, where
-    # the found average standard deviation is about 0.1 Å.
-    ele.covalent_radius + other.covalent_radius + 0.3
+    tol = ele.hydrogen? || other.hydrogen? ? 0.3 : 0.45
+    ele.covalent_radius + other.covalent_radius + tol
   end
 
   def elements : Tuple

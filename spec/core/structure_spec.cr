@@ -630,6 +630,17 @@ describe Chem::Structure do
       structure.bonds.tally_by(&.order).should eq expected.bonds.tally_by(&.order)
     end
 
+    it "bonds elongated C–F within OpenBabel tolerance (1UYK-like)" do
+      # PDB 1UYK PUX: F…C14 ≈ 1.666 Å; Cordero sum + 0.3 = 1.63 misses it.
+      structure = Chem::Structure.build do
+        atom :C, vec3(0, 0, 0)
+        atom :F, vec3(1.666, 0, 0)
+      end
+      structure.guess_bonds(perceive_order: false)
+      structure.bonds.size.should eq 1
+      structure.atoms[0].bonded?(structure.atoms[1]).should be_true
+    end
+
     it "avoids strain rings in compressed FAD" do
       structure = Chem::Structure.read spec_file("FAD_strain.pdb")
       structure.guess_bonds

@@ -38,4 +38,19 @@ describe Chem::PeriodicTable do
       Chem::PeriodicTable.elements[-1].should be Chem::PeriodicTable::Og
     end
   end
+
+  describe ".covalent_distance" do
+    it "uses OpenBabel-style tolerance for heavy–heavy pairs" do
+      c = Chem::PeriodicTable::C
+      f = Chem::PeriodicTable::F
+      Chem::PeriodicTable.covalent_distance(c, f).should eq c.covalent_radius + f.covalent_radius + 0.45
+      Chem::PeriodicTable.covalent_distance(c, f).should be_close 1.78, 1e-12
+    end
+
+    it "keeps Cordero-style tolerance when hydrogen is involved" do
+      c = Chem::PeriodicTable::C
+      h = Chem::PeriodicTable::H
+      Chem::PeriodicTable.covalent_distance(c, h).should eq c.covalent_radius + h.covalent_radius + 0.3
+    end
+  end
 end

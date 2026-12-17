@@ -21,6 +21,10 @@
 
 ### Changed
 
+#### Core
+
+- Bond perception tolerance for heavy–heavy pairs is 0.45 Å over the sum of covalent radii (OpenBabel `ConnectTheDots`), up from 0.3 Å, so slightly elongated crystallographic bonds (e.g. C–F in PDB 1UYK) are not dropped. Hydrogen-involving pairs keep 0.3 Å.
+
 #### Input/output
 
 - Maestro write uses single-precision text for real values (`Float32`), matching Schrödinger's export and reducing `.maegz` size.
