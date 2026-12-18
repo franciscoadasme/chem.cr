@@ -1,0 +1,4 @@
+HEADER    CCD SPEC
+HETATM    1  C1  FX1 A   1       0.000   0.000   0.000  1.00  0.00           C
+HETATM    2  O1  FX1 A   1       1.430   0.000   0.000  1.00  0.00           O
+END

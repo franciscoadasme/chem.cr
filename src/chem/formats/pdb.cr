@@ -209,6 +209,7 @@ module Chem::PDB
           end
         end
 
+        CCD.register_missing_templates(struc)
         struc.apply_templates
         if guess_bonds
           # skip bond order and formal charge assignment if a protein
@@ -696,5 +697,20 @@ module Chem::PDB
     io.printf "REMARK   4 %4s COMPLIES WITH FORMAT V. 3.30, 13-JUL-11%25s\n",
       code.try(&.upcase),
       nil
+  end
+
+  # Stub for the Chemical Component Dictionary. Replaced by
+  # `require "chem/pdb/ccd"`. Without that require, PDB reading uses
+  # only the preloaded residue templates.
+  module CCD
+    def self.loaded? : Bool
+      false
+    end
+
+    def self.register_missing_templates(
+      structure : Structure,
+      into registry : Templates::Registry = Templates::Registry.default,
+    ) : Nil
+    end
   end
 end
