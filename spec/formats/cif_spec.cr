@@ -163,5 +163,24 @@ describe Chem::CIF do
       list = Chem::CIF.read_all(IO::Memory.new(cif))
       list.map(&.residues[0].name).should eq %w(A1 B2)
     end
+
+    it "works via Structure.read and Structure.from_cif with a file path" do
+      cif = <<-CIF
+        data_A1
+        _chem_comp.id A1
+        loop_
+        _chem_comp_atom.atom_id
+        _chem_comp_atom.type_symbol
+        NA NA
+        CIF
+
+      File.tempfile("chem_cif", ".cif") do |file|
+        file.print(cif)
+        file.flush
+        st = Chem::Structure.read(file.path)
+        st.residues[0].name.should eq "A1"
+        Chem::Structure.from_cif(file.path).residues[0].name.should eq "A1"
+      end
+    end
   end
 end

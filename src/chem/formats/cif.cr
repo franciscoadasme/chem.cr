@@ -32,6 +32,18 @@ module Chem::CIF
     end
   end
 
+  # Yields each structure in *path*.
+  def self.each(
+    path : Path | String,
+    alt_loc : Char? = nil,
+    het : Bool = true,
+    & : Structure ->
+  ) : Nil
+    File.open(path, "r") do |io|
+      each(io, alt_loc: alt_loc, het: het) { |struc| yield struc }
+    end
+  end
+
   # Returns the first structure in *io*. Raises `IO::EOFError` if *io*
   # contains no structure.
   def self.read(
@@ -45,6 +57,17 @@ module Chem::CIF
     raise IO::EOFError.new
   end
 
+  # Returns the first structure in *path*.
+  def self.read(
+    path : Path | String,
+    alt_loc : Char? = nil,
+    het : Bool = true,
+  ) : Structure
+    File.open(path, "r") do |io|
+      read(io, alt_loc: alt_loc, het: het)
+    end
+  end
+
   # Returns all structures in *io*.
   def self.read_all(
     io : IO,
@@ -54,6 +77,17 @@ module Chem::CIF
     ary = [] of Structure
     each(io, alt_loc: alt_loc, het: het) { |struc| ary << struc }
     ary
+  end
+
+  # Returns all structures in *path*.
+  def self.read_all(
+    path : Path | String,
+    alt_loc : Char? = nil,
+    het : Bool = true,
+  ) : Array(Structure)
+    File.open(path, "r") do |io|
+      read_all(io, alt_loc: alt_loc, het: het)
+    end
   end
 
   private def self.read_atom_site(
