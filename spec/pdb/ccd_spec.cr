@@ -70,15 +70,15 @@ describe Chem::PDB::CCD do
     previous = Chem::PDB::CCD.cache_dir
     Chem::PDB::CCD.cache_dir = dir
     begin
-      content = File.read(spec_file("ccd/FX1.cif"))
-      res_t = Chem::PDB::CCD.import("FX1", content, persist: true)
+      source = IO::Memory.new(File.read(spec_file("ccd/FX1.cif")))
+      res_t = Chem::PDB::CCD.import("FX1", source, persist: true)
       res_t.names.should eq ["FX1"]
       Chem::PDB::CCD.cached?.should be_true
       Chem::PDB::CCD.includes?("FX1").should be_true
       Chem::PDB::CCD.fetch("FX1", download: false).names.should eq ["FX1"]
 
       ion = File.read(spec_file("ccd/components.cif")).split("data_ION")[1]
-      Chem::PDB::CCD.import("ION", "data_ION#{ion}", persist: true)
+      Chem::PDB::CCD.import("ION", IO::Memory.new("data_ION#{ion}"), persist: true)
       Chem::PDB::CCD.includes?("ION").should be_true
       Chem::PDB::CCD.fetch("ION", download: false).atoms[0].name.should eq "NA"
     ensure
@@ -93,8 +93,8 @@ describe Chem::PDB::CCD do
     previous = Chem::PDB::CCD.cache_dir
     Chem::PDB::CCD.cache_dir = dir
     begin
-      content = File.read(spec_file("ccd/FX1.cif"))
-      res_t = Chem::PDB::CCD.import("FX1", content, persist: false)
+      source = IO::Memory.new(File.read(spec_file("ccd/FX1.cif")))
+      res_t = Chem::PDB::CCD.import("FX1", source, persist: false)
       res_t.names.should eq ["FX1"]
       Chem::PDB::CCD.cached?.should be_false
       Chem::PDB::CCD.includes?("FX1").should be_false

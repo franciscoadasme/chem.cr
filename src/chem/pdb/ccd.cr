@@ -158,9 +158,10 @@ module Chem::PDB::CCD
   # With `persist: true`, appends it to the local dictionary and index.
   # Used by `#fetch` after download; also handy for tests/offline use.
   # Does not register into `Templates::Registry`.
-  def self.import(name : String, content : String, *, persist : Bool = true) : Templates::Residue
-    res_t = parse_component(content)
-    append_component(name, content) if persist && !includes?(name)
+  def self.import(name : String, source : IO::Memory, *, persist : Bool = true) : Templates::Residue
+    source.rewind
+    res_t = parse_component(source)
+    append_component(name, source) if persist && !includes?(name)
     res_t
   end
 
@@ -205,16 +206,21 @@ module Chem::PDB::CCD
     Path.home / ".cache" / "chem" / "ccd"
   end
 
-  private def self.download_component_cif(name : String) : String
-    response = HTTP::Client.get(component_url(name))
-    unless response.success?
-      raise Error.new("Failed to download CCD component #{name} \
-                       (HTTP #{response.status_code})")
+  # Streams the component mmCIF into memory. Nothing is written to disk here.
+  private def self.download_component_cif(name : String) : IO::Memory
+    buffer = IO::Memory.new
+    HTTP::Client.get(component_url(name)) do |response|
+      unless response.success?
+        raise Error.new("Failed to download CCD component #{name} \
+                         (HTTP #{response.status_code})")
+      end
+      IO.copy(response.body_io, buffer)
     end
-    response.body
+    buffer.rewind
+    buffer
   end
 
-  private def self.append_component(name : String, content : String) : Nil
+  private def self.append_component(name : String, source : IO::Memory) : Nil
     validate_component_name!(name)
     Dir.mkdir_p(cache_dir)
     unless File.file?(dictionary_path)
@@ -223,8 +229,10 @@ module Chem::PDB::CCD
 
     offset = File.size(dictionary_path).to_u64
     File.open(dictionary_path, "a") do |io|
-      io << content
-      io << '\n' unless content.ends_with?('\n')
+      source.rewind
+      IO.copy(source, io)
+      bytes = source.to_slice
+      io << '\n' unless bytes.empty? || bytes[bytes.size - 1] == '\n'.ord
     end
 
     entries = File.file?(index_path) ? read_index_entries : [] of {String, UInt64}
@@ -344,24 +352,24 @@ module Chem::PDB::CCD
     end
   end
 
-  private def self.read_component_block(offset : UInt64) : String
+  # Copies one `data_` block from the local dictionary into memory.
+  private def self.read_component_block(offset : UInt64) : IO::Memory
+    buffer = IO::Memory.new
     File.open(dictionary_path, "r") do |file|
       file.pos = offset
       first = true
-      String.build do |io|
-        while line = file.gets
-          if !first && line.starts_with?("data_")
-            break
-          end
-          first = false
-          io.puts line
-        end
+      while line = file.gets
+        break if !first && line.starts_with?("data_")
+        first = false
+        buffer.puts line
       end
     end
+    buffer.rewind
+    buffer
   end
 
-  private def self.parse_component(content : String) : Templates::Residue
-    ComponentParser.new(content).to_residue_template
+  private def self.parse_component(source : IO) : Templates::Residue
+    ComponentParser.new(source).to_residue_template
   end
 
   # Minimal mmCIF parser for a single CCD `data_` block.
@@ -375,8 +383,8 @@ module Chem::PDB::CCD
     @atoms = [] of AtomRow
     @bonds = [] of BondRow
 
-    def initialize(content : String)
-      parse(content)
+    def initialize(source : IO)
+      parse(source)
     end
 
     def to_residue_template : Templates::Residue
@@ -416,8 +424,8 @@ module Chem::PDB::CCD
       @atoms.find(&.name.==(name)) || raise Error.new("Unknown atom #{name} in CCD component")
     end
 
-    private def parse(content : String) : Nil
-      tokens = tokenize(content)
+    private def parse(source : IO) : Nil
+      tokens = tokenize(source)
       i = 0
       while i < tokens.size
         token = tokens[i]
@@ -528,9 +536,9 @@ module Chem::PDB::CCD
     end
 
     # Tokenize a CIF fragment: comments, quoted strings, and bare words.
-    private def tokenize(content : String) : Array(String)
+    private def tokenize(source : IO) : Array(String)
       tokens = [] of String
-      content.each_line do |line|
+      source.each_line do |line|
         stripped = line.strip
         next if stripped.empty? || stripped.starts_with?('#')
         next if stripped.starts_with?(';') # skip semicolon text blocks
