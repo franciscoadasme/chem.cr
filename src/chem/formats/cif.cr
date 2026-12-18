@@ -17,10 +17,12 @@
 #   files also include `_chem_comp_atom` but list `_chem_comp` in a
 #   loop.
 #
-# Data items are only read up to the atom table (`_atom_site` or
-# `_chem_comp_atom`), so items such as `_cell` must precede it, as in
-# files distributed by the wwPDB. Each `_atom_site` row is expected to
-# fit in a single line in multi-model entries.
+# Structures are built while reading the atom table (`_atom_site` or
+# `_chem_comp_atom`). In multi-model entries (several
+# `pdbx_PDB_model_num` in one table), each model is returned as soon as
+# its rows end, so data items such as `_cell` are only read if they
+# precede the atom table, as in files distributed by the wwPDB, and each
+# row is expected to fit in a single line.
 #
 # CIF 2.0 extensions (e.g., triple-quoted strings, list/table values)
 # are not supported.
@@ -114,6 +116,11 @@ module Chem::CIF
     "_chem_comp_bond.value_order"              => Field::BondOrder,
   }
 
+  private CELL_TAGS = %w(
+    _cell.length_a _cell.length_b _cell.length_c
+    _cell.angle_alpha _cell.angle_beta _cell.angle_gamma
+  )
+
   # Data items of a block read up to (and including) its atom table
   # header.
   private record Header,
@@ -147,11 +154,15 @@ module Chem::CIF
   ) : Nil
     pull = PullParser.new(io)
     header = read_header?(pull)
+    first_model = true
     while header
-      yield read(pull, header, alt_loc, het)
+      yield read(pull, header, alt_loc, het, first_model)
       # rows left in the atom table belong to the next model
-      unless header.category.atom_site? && peek_keyword(pull).none?
+      if header.category.atom_site? && peek_keyword(pull).none?
+        first_model = false
+      else
         header = read_header?(pull)
+        first_model = true
       end
     end
   end
@@ -215,15 +226,17 @@ module Chem::CIF
   end
 
   # Reads the structure at the current location, i.e., the rows of the
-  # atom table described by *header*.
+  # atom table described by *header*. Unless reading a model other than
+  # the first one, data items found after the atom table are also read.
   private def self.read(
     pull : PullParser,
     header : Header,
     alt_loc : Char?,
     het : Bool,
+    first_model : Bool = true,
   ) : Structure
     case header.category
-    in .atom_site? then read_atom_site(pull, header, alt_loc, het)
+    in .atom_site? then read_atom_site(pull, header, alt_loc, het, first_model)
     in .chem_comp? then read_chem_comp(pull, header)
     end
   end
@@ -245,7 +258,7 @@ module Chem::CIF
     name = pull.str[5..]
 
     entry_id = title = residue_type = nil
-    a = b = c = alpha = beta = gamma = nil
+    cell_params = StaticArray(Float64?, 6).new(nil)
     component = false # entry files list `_chem_comp` in a loop instead
     loop do
       case peek_keyword(pull)
@@ -255,21 +268,19 @@ module Chem::CIF
       in .other?
         pull.consume_token
       in .tag?
-        pull.consume_token
-        case pull.str.downcase
+        tag = pull.consume_token.str.downcase
+        if i = CELL_TAGS.index(tag)
+          cell_params[i] = read_float(pull)
+          next
+        end
+        case tag
         when "_entry.id"                        then entry_id = read_string(pull)
         when "_struct.title", "_chem_comp.name" then title = read_string(pull)
         when "_chem_comp.id"
           name = read_string(pull) || name
           component = true
-        when "_chem_comp.type"   then residue_type = read_string(pull).try { |str| residue_type(str) }
-        when "_cell.length_a"    then a = read_float(pull)
-        when "_cell.length_b"    then b = read_float(pull)
-        when "_cell.length_c"    then c = read_float(pull)
-        when "_cell.angle_alpha" then alpha = read_float(pull)
-        when "_cell.angle_beta"  then beta = read_float(pull)
-        when "_cell.angle_gamma" then gamma = read_float(pull)
-        else                          skip_value(pull)
+        when "_chem_comp.type" then residue_type = read_string(pull).try { |str| residue_type(str) }
+        else                        skip_value(pull)
         end
       in .loop?
         pull.consume_token
@@ -285,9 +296,8 @@ module Chem::CIF
           next
         end
 
-        cell = Spatial::Parallelepiped.new({a, b, c}, {alpha, beta, gamma}) if a && b && c && alpha && beta && gamma
         fields = tags.map { |tag| FIELDS[tag]? || Field::Unknown }
-        return Header.new(category, fields, name, title || entry_id, cell, residue_type)
+        return Header.new(category, fields, name, title || entry_id, cell(cell_params), residue_type)
       end
     end
   end
@@ -297,6 +307,7 @@ module Chem::CIF
     header : Header,
     alt_loc : Char?,
     het : Bool,
+    first_model : Bool,
   ) : Structure
     struc = Structure.new
     header.title.try { |title| struc.title = title }
@@ -305,6 +316,7 @@ module Chem::CIF
 
     model = nil
     row_count = 0
+    next_model = false
     while peek_keyword(pull).none?
       row_line = pull.line
       row_offset = cursor_offset(pull)
@@ -346,6 +358,7 @@ module Chem::CIF
       if row_model != model
         pull.error("Multi-line atom site row") unless pull.line.same?(row_line)
         pull.at(row_offset, 0)
+        next_model = true
         break
       end
       row_count += 1
@@ -398,6 +411,9 @@ module Chem::CIF
       residue.reset_cache
     end
 
+    # earlier models were already returned without later data items
+    read_rest_of_block(pull, struc) { } if first_model && !next_model
+
     struc.apply_templates
     struc.guess_unknown_residue_types
     struc
@@ -447,27 +463,62 @@ module Chem::CIF
       )
     end
 
-    loop do
-      case peek_keyword(pull)
-      in .data?, .eof? then break
-      in .none?        then skip_value(pull)
-      in .tag?
-        pull.consume_token
-        skip_value(pull)
-      in .other?
-        pull.consume_token
-      in .loop?
-        pull.consume_token
-        tags = read_loop_tags(pull)
-        if tags.first?.try(&.starts_with?("_chem_comp_bond."))
-          read_bonds(pull, residue, tags.map { |tag| FIELDS[tag]? || Field::Unknown })
-        else
-          skip_loop_rows(pull)
-        end
+    read_rest_of_block(pull, struc) do |tags|
+      if tags.first?.try(&.starts_with?("_chem_comp_bond."))
+        read_bonds(pull, residue, tags.map { |tag| FIELDS[tag]? || Field::Unknown })
       end
     end
 
     struc
+  end
+
+  # Reads the data items left in the current block, setting the title and
+  # cell of *struc* if missing. Yields the tags of each loop, whose rows
+  # are skipped unless read by the block.
+  private def self.read_rest_of_block(
+    pull : PullParser,
+    struc : Structure,
+    & : Array(String) ->
+  ) : Nil
+    title = entry_id = nil
+    cell_params = StaticArray(Float64?, 6).new(nil)
+    loop do
+      case peek_keyword(pull)
+      in .data?, .eof? then break
+      in .none?        then skip_value(pull)
+      in .other?
+        pull.consume_token
+      in .tag?
+        tag = pull.consume_token.str.downcase
+        if i = CELL_TAGS.index(tag)
+          cell_params[i] = read_float(pull)
+        else
+          case tag
+          when "_struct.title" then title = read_string(pull)
+          when "_entry.id"     then entry_id = read_string(pull)
+          else                      skip_value(pull)
+          end
+        end
+      in .loop?
+        pull.consume_token
+        yield read_loop_tags(pull)
+        skip_loop_rows(pull)
+      end
+    end
+
+    if struc.title.empty?
+      (title || entry_id).try { |str| struc.title = str }
+    end
+    if !struc.cell? && (cell = cell(cell_params))
+      struc.cell = cell
+    end
+  end
+
+  private def self.cell(params : StaticArray(Float64?, 6)) : Spatial::Parallelepiped?
+    a, b, c, alpha, beta, gamma = params
+    if a && b && c && alpha && beta && gamma
+      Spatial::Parallelepiped.new({a, b, c}, {alpha, beta, gamma})
+    end
   end
 
   private def self.read_bonds(pull : PullParser, residue : Residue, fields : Array(Field)) : Nil

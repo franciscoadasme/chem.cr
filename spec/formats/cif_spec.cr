@@ -185,6 +185,33 @@ describe Chem::CIF do
       st.atoms[0].pos.should eq vec3(1, 2, 3)
     end
 
+    it "reads data items after the atom table" do
+      cif = <<-CIF
+        data_TRAILING
+        loop_
+        _atom_site.type_symbol
+        _atom_site.label_atom_id
+        _atom_site.label_comp_id
+        _atom_site.auth_asym_id
+        _atom_site.auth_seq_id
+        _atom_site.Cartn_x
+        _atom_site.Cartn_y
+        _atom_site.Cartn_z
+        C CA ALA A 1 0.0 0.0 0.0
+        _struct.title 'Title after atoms'
+        _cell.length_a 10.0
+        _cell.length_b 20.0
+        _cell.length_c 30.0
+        _cell.angle_alpha 90.0
+        _cell.angle_beta 90.0
+        _cell.angle_gamma 90.0
+        CIF
+
+      st = Chem::CIF.read(IO::Memory.new(cif))
+      st.title.should eq "Title after atoms"
+      st.cell.size.should eq Chem::Spatial::Size3.new(10, 20, 30)
+    end
+
     it "reads the first model only" do
       cif = <<-CIF
         data_MODELS
@@ -263,6 +290,7 @@ describe Chem::CIF do
         _chem_comp_atom.atom_id
         _chem_comp_atom.type_symbol
         NA NA
+        _struct.title 'Trailing item'
         data_B2
         _chem_comp.id B2
         loop_
