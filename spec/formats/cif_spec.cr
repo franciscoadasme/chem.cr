@@ -78,31 +78,6 @@ describe Chem::CIF do
       st_b.dig('A', 1)["CB"].pos.should eq vec3(2, 0, 0)
     end
 
-    it "reads multiple models via .read_all" do
-      cif = <<-CIF
-        data_MODELS
-        loop_
-        _atom_site.group_PDB
-        _atom_site.id
-        _atom_site.type_symbol
-        _atom_site.label_atom_id
-        _atom_site.label_comp_id
-        _atom_site.auth_asym_id
-        _atom_site.auth_seq_id
-        _atom_site.Cartn_x
-        _atom_site.Cartn_y
-        _atom_site.Cartn_z
-        _atom_site.pdbx_PDB_model_num
-        ATOM 1 C CA ALA A 1 0.0 0.0 0.0 1
-        ATOM 1 C CA ALA A 1 1.0 2.0 3.0 2
-        CIF
-
-      models = Chem::CIF.read_all(IO::Memory.new(cif))
-      models.size.should eq 2
-      models[0].atoms[0].pos.should eq vec3(0, 0, 0)
-      models[1].atoms[0].pos.should eq vec3(1, 2, 3)
-    end
-
     it "parses a CCD component mmCIF, preferring ideal coordinates over model coordinates" do
       cif = <<-CIF
         data_FX1
@@ -144,26 +119,6 @@ describe Chem::CIF do
       res["C1"].bonds[res["N1"]].order.single?.should be_true
     end
 
-    it "reads multiple data_ blocks via .read_all" do
-      cif = <<-CIF
-        data_A1
-        _chem_comp.id A1
-        loop_
-        _chem_comp_atom.atom_id
-        _chem_comp_atom.type_symbol
-        NA NA
-        data_B2
-        _chem_comp.id B2
-        loop_
-        _chem_comp_atom.atom_id
-        _chem_comp_atom.type_symbol
-        CL CL
-        CIF
-
-      list = Chem::CIF.read_all(IO::Memory.new(cif))
-      list.map(&.residues[0].name).should eq %w(A1 B2)
-    end
-
     it "works via Structure.read and Structure.from_cif with a file path" do
       cif = <<-CIF
         data_A1
@@ -181,6 +136,53 @@ describe Chem::CIF do
         st.residues[0].name.should eq "A1"
         Chem::Structure.from_cif(file.path).residues[0].name.should eq "A1"
       end
+    end
+  end
+
+  describe ".read_all" do
+    it "reads multiple models" do
+      cif = <<-CIF
+        data_MODELS
+        loop_
+        _atom_site.group_PDB
+        _atom_site.id
+        _atom_site.type_symbol
+        _atom_site.label_atom_id
+        _atom_site.label_comp_id
+        _atom_site.auth_asym_id
+        _atom_site.auth_seq_id
+        _atom_site.Cartn_x
+        _atom_site.Cartn_y
+        _atom_site.Cartn_z
+        _atom_site.pdbx_PDB_model_num
+        ATOM 1 C CA ALA A 1 0.0 0.0 0.0 1
+        ATOM 1 C CA ALA A 1 1.0 2.0 3.0 2
+        CIF
+
+      models = Chem::CIF.read_all(IO::Memory.new(cif))
+      models.size.should eq 2
+      models[0].atoms[0].pos.should eq vec3(0, 0, 0)
+      models[1].atoms[0].pos.should eq vec3(1, 2, 3)
+    end
+
+    it "reads multiple data_ blocks" do
+      cif = <<-CIF
+        data_A1
+        _chem_comp.id A1
+        loop_
+        _chem_comp_atom.atom_id
+        _chem_comp_atom.type_symbol
+        NA NA
+        data_B2
+        _chem_comp.id B2
+        loop_
+        _chem_comp_atom.atom_id
+        _chem_comp_atom.type_symbol
+        CL CL
+        CIF
+
+      list = Chem::CIF.read_all(IO::Memory.new(cif))
+      list.map(&.residues[0].name).should eq %w(A1 B2)
     end
   end
 end
