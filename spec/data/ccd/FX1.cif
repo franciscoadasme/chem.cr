@@ -1,0 +1,30 @@
+data_FX1
+#
+_chem_comp.id FX1
+_chem_comp.name 'Fake ligand for chem.cr CCD specs'
+_chem_comp.type non-polymer
+_chem_comp.formula 'C H4 O'
+#
+loop_
+_chem_comp_atom.comp_id
+_chem_comp_atom.atom_id
+_chem_comp_atom.type_symbol
+_chem_comp_atom.charge
+FX1 C1 C 0
+FX1 O1 O 0
+FX1 H1 H 0
+FX1 H2 H 0
+FX1 H3 H 0
+FX1 H4 H 0
+#
+loop_
+_chem_comp_bond.comp_id
+_chem_comp_bond.atom_id_1
+_chem_comp_bond.atom_id_2
+_chem_comp_bond.value_order
+FX1 C1 O1 SING
+FX1 C1 H1 SING
+FX1 C1 H2 SING
+FX1 C1 H3 SING
+FX1 O1 H4 SING
+#

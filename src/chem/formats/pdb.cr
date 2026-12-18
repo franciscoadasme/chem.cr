@@ -209,6 +209,9 @@ module Chem::PDB
           end
         end
 
+        {% if @type.has_constant?("CCD") %}
+          CCD.register_missing_templates(struc)
+        {% end %}
         struc.apply_templates
         if guess_bonds
           # skip bond order and formal charge assignment if a protein
