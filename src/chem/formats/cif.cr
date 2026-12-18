@@ -1,3 +1,27 @@
+# Reads structures in the Crystallographic Information File (CIF) and
+# Macromolecular Crystallographic Information File (PDBx/mmCIF) formats.
+#
+# CIF is a STAR-based text format organized into `data_` blocks
+# containing `_category.item value` pairs and tabular `loop_` sections.
+#
+# ### Supported versions and dialects
+#
+# * **CIF 1.1 / PDBx/mmCIF (v5)** coordinate files (`_atom_site`,
+#   `_cell`, `_struct.title`, `_entry.id`), including multi-model
+#   entries (`pdbx_PDB_model_num`) and multi-`data_` files.
+# * **wwPDB Chemical Component Dictionary (CCD)** component files
+#   (`_chem_comp`, `_chem_comp_atom`, `_chem_comp_bond`). Idealized
+#   coordinates (`pdbx_model_Cartn_*_ideal`) are preferred, falling back
+#   to `model_Cartn_*` when missing.
+#
+# CIF 2.0 extensions (e.g., triple-quoted strings, list/table values)
+# are not supported.
+#
+# ### References
+#
+# * [IUCr CIF 1.1 Specification](https://www.iucr.org/resources/cif/spec/version1.1/cifsyntax)
+# * [PDBx/mmCIF Dictionary Resources](https://mmcif.wwpdb.org/)
+# * [wwPDB Chemical Component Dictionary](https://www.wwpdb.org/data/ccd)
 @[Chem::RegisterFormat(ext: %w(.cif .mmcif))]
 module Chem::CIF
   private record AltLoc, id : Char, resname : String, atoms : Array(Atom) do
