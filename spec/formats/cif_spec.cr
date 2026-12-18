@@ -119,6 +119,94 @@ describe Chem::CIF do
       res["C1"].bonds[res["N1"]].order.single?.should be_true
     end
 
+    it "handles text fields, quoted values, comments and unrelated loops" do
+      cif = <<-CIF
+        # leading comment
+        data_TOKENS
+        _struct.title
+        ;A title spanning
+        two lines
+        ;
+        loop_
+        _audit_author.name
+        _audit_author.pdbx_ordinal
+        'O'Neil, A.' 1
+        "Smith, B." 2
+        loop_
+        _atom_site.group_PDB
+        _atom_site.type_symbol
+        _atom_site.label_atom_id
+        _atom_site.label_comp_id
+        _atom_site.auth_asym_id
+        _atom_site.auth_seq_id
+        _atom_site.Cartn_x
+        _atom_site.Cartn_y
+        _atom_site.Cartn_z
+        ATOM C "C1'" DA A 1 1.0 2.0 3.0 # trailing comment
+        ATOM N 'N9' DA A 1 4.0 5.0 6.0
+        #
+        loop_
+        _pdbx_poly_seq_scheme.asym_id
+        A
+        CIF
+
+      st = Chem::CIF.read(IO::Memory.new(cif))
+      st.title.should eq "A title spanning\ntwo lines"
+      st.atoms.map(&.name).should eq ["C1'", "N9"]
+      st.atoms[1].pos.should eq vec3(4, 5, 6)
+    end
+
+    it "reads _atom_site in entry files listing _chem_comp_atom" do
+      cif = <<-CIF
+        data_ENTRY
+        loop_
+        _chem_comp.id
+        _chem_comp.type
+        ALA 'L-peptide linking'
+        loop_
+        _chem_comp_atom.comp_id
+        _chem_comp_atom.atom_id
+        _chem_comp_atom.type_symbol
+        ALA CA C
+        loop_
+        _atom_site.type_symbol
+        _atom_site.label_atom_id
+        _atom_site.label_comp_id
+        _atom_site.auth_asym_id
+        _atom_site.auth_seq_id
+        _atom_site.Cartn_x
+        _atom_site.Cartn_y
+        _atom_site.Cartn_z
+        C CA ALA A 7 1.0 2.0 3.0
+        CIF
+
+      st = Chem::CIF.read(IO::Memory.new(cif))
+      st.residues.map(&.number).should eq [7]
+      st.atoms[0].pos.should eq vec3(1, 2, 3)
+    end
+
+    it "reads the first model only" do
+      cif = <<-CIF
+        data_MODELS
+        loop_
+        _atom_site.type_symbol
+        _atom_site.label_atom_id
+        _atom_site.label_comp_id
+        _atom_site.auth_asym_id
+        _atom_site.auth_seq_id
+        _atom_site.Cartn_x
+        _atom_site.Cartn_y
+        _atom_site.Cartn_z
+        _atom_site.pdbx_PDB_model_num
+        C CA ALA A 1 0.0 0.0 0.0 1
+        C CA ALA A 1 1.0 2.0 3.0 2
+        CIF
+
+      st = Chem::CIF.read(IO::Memory.new(cif))
+      st.atoms.size.should eq 1
+      st.atoms[0].pos.should eq vec3(0, 0, 0)
+    end
+
     it "works via Structure.read and Structure.from_cif with a file path" do
       cif = <<-CIF
         data_A1
@@ -165,8 +253,10 @@ describe Chem::CIF do
       models[1].atoms[0].pos.should eq vec3(1, 2, 3)
     end
 
-    it "reads multiple data_ blocks" do
+    it "reads multiple data_ blocks, skipping blocks without atoms" do
       cif = <<-CIF
+        data_EMPTY
+        _entry.id EMPTY
         data_A1
         _chem_comp.id A1
         loop_
